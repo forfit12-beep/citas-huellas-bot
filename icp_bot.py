@@ -86,7 +86,26 @@ def comprobar(browser, provincia):
         telegram(f"Fallo en {provincia}, paso '{paso}': {e}")
         ctx.close()
         return "error", None, None
+def telegram_foto(page, texto):
+    try:
+        foto = page.screenshot(full_page=True)
+        requests.post(
+            f"https://api.telegram.org/bot{TOKEN}/sendPhoto",
+            data={"chat_id": CHAT_ID, "caption": texto},
+            files={"photo": ("cita.png", foto, "image/png")},
+            timeout=30)
+    except Exception as e:
+        print("Error enviando foto:", e)
+        telegram(texto)
 
+def foto_prueba(browser):
+    ctx = browser.new_context(viewport={"width": 800, "height": 600})
+    page = ctx.new_page()
+    page.set_content("<div style='font-family:Arial;text-align:center;padding-top:120px'><h1 style='color:green;font-size:60px'>HAY CITA</h1><h2 style='font-size:40px'>Navarra - Toma de huellas</h2><p style='font-size:30px'>ESTO ES UNA PRUEBA</p></div>")
+    telegram_foto(page, "PRUEBA: HAY CITA en Navarra. Asi te llegara cuando encuentre hueco")
+    ctx.close(
+        
+    )
 def servidor_salud():
     from http.server import BaseHTTPRequestHandler, HTTPServer
 
