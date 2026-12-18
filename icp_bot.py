@@ -17,7 +17,7 @@ HEADLESS = os.getenv("HEADLESS", "1") == "1"
 TRAMITE_CLAVE = os.getenv("TRAMITE_CLAVE", "TOMA DE HUELLAS").upper()
 
 URL = "https://icp.administracionelectronica.gob.es/icpplustieb/index.html"
-TIMEOUT = 20000
+TIMEOUT = 90000
 
 
 def telegram(msg):
@@ -46,7 +46,7 @@ def comprobar(browser, provincia):
     page.set_default_timeout(TIMEOUT)
     paso = "inicio"
     try:
-        page.goto(URL)
+        page.goto(URL, wait_until="commit", timeout=90000)
         paso = "provincia"
         elegir_por_texto(page, "select#form", provincia)
         page.click("#btnAceptar")
