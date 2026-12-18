@@ -128,6 +128,7 @@ def main():
     avisadas = set()
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=HEADLESS)
+                        foto_prueba(browser)
         while True:
             for prov in PROVINCIAS:
                 estado, page, ctx = comprobar(browser, prov)
