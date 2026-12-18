@@ -11,14 +11,13 @@ NIE = os.environ["NIE"]
 NOMBRE = os.environ["NOMBRE"]
 PAIS = os.environ["PAIS"]
 PROVINCIAS = [p.strip() for p in os.getenv(
-    "PROVINCIAS", "Madrid,Barcelona,Navarra,La Rioja,Valladolid,Castellón").split(",")]
+    "PROVINCIAS", "Navarra").split(",")]
 INTERVALO = max(3, int(os.getenv("INTERVALO_MIN", "5"))) * 60
 HEADLESS = os.getenv("HEADLESS", "1") == "1"
 TRAMITE_CLAVE = os.getenv("TRAMITE_CLAVE", "TOMA DE HUELLAS").upper()
 
 URL = "https://icp.administracionelectronica.gob.es/icpplustieb/index.html"
 TIMEOUT = 90000
-
 
 def telegram(msg):
     try:
@@ -28,9 +27,19 @@ def telegram(msg):
     except Exception as e:
         print("Error enviando a Telegram:", e)
 
+def telegram_foto(page, texto):
+    try:
+        foto = page.screenshot(full_page=True)
+        requests.post(
+            f"https://api.telegram.org/bot{TOKEN}/sendPhoto",
+            data={"chat_id": CHAT_ID, "caption": texto},
+            files={"photo": ("cita.png", foto, "image/png")},
+            timeout=30)
+    except Exception as e:
+        print("Error enviando foto:", e)
+        telegram(texto)
 
 def elegir_por_texto(page, selector, clave):
-    """Elige en un <select> la primera opcion cuyo texto contenga `clave`."""
     opciones = page.locator(f"{selector} option").all_inner_texts()
     for texto in opciones:
         if clave.upper() in texto.upper():
@@ -38,9 +47,7 @@ def elegir_por_texto(page, selector, clave):
             return
     raise RuntimeError(f"No encontre '{clave}' en {selector}")
 
-
 def comprobar(browser, provincia):
-    """Devuelve ('cita'|'sin_cita'|'captcha'|'error', page, ctx)."""
     ctx = browser.new_context(locale="es-ES")
     page = ctx.new_page()
     page.set_default_timeout(TIMEOUT)
@@ -80,9 +87,7 @@ def comprobar(browser, provincia):
         ctx.close()
         return "error", None, None
 
-
 def servidor_salud():
-    """Pequeno servidor web para Render / UptimeRobot (responde 'ok')."""
     from http.server import BaseHTTPRequestHandler, HTTPServer
 
     class H(BaseHTTPRequestHandler):
@@ -95,7 +100,6 @@ def servidor_salud():
             pass
 
     HTTPServer(("0.0.0.0", int(os.environ["PORT"])), H).serve_forever()
-
 
 def main():
     if os.getenv("PORT"):
@@ -112,17 +116,18 @@ def main():
                 if estado in ("cita", "captcha"):
                     if prov not in avisadas:
                         etiqueta = "HAY CITA" if estado == "cita" else "Posible cita (captcha)"
-                        telegram(f"{etiqueta} en {prov}. Entra ya: {URL}")
+                        msg = f"{etiqueta} en {prov}. Entra ya: {URL}"
+                        if page:
+                            telegram_foto(page, msg)
+                        else:
+                            telegram(msg)
                         avisadas.add(prov)
-                    if not HEADLESS and page:
-                        input(f"{prov}: termina tu la reserva en el navegador y pulsa Enter...")
                     if ctx:
                         ctx.close()
                 elif estado == "sin_cita":
                     avisadas.discard(prov)
                 time.sleep(random.uniform(8, 20))
             time.sleep(INTERVALO + random.uniform(0, 30))
-
 
 if __name__ == "__main__":
     main()
