@@ -16,7 +16,7 @@ INTERVALO = max(3, int(os.getenv("INTERVALO_MIN", "5"))) * 60
 HEADLESS = os.getenv("HEADLESS", "1") == "1"
 TRAMITE_CLAVE = os.getenv("TRAMITE_CLAVE", "TOMA DE HUELLAS").upper()
 
-URL = "https://icp.administracionelectronica.gob.es/icpplustieb/index.html"
+URL = "https://icp.administracionelectronica.gob.es/icpplus/index.html"
 TIMEOUT = 90000
 
 def telegram(msg):
